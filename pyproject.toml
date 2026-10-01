@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solar-atlas"
+version = "0.1.0"
+description = "Atlas orbital 3D en Python con datos NASA/JPL y renderizado en GPU"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26,<3", "vispy>=0.14,<0.16", "PySide6>=6.7,<7",
+  "httpx>=0.27,<1", "astropy>=6,<8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.8,<1"]
+
+[project.scripts]
+solar-atlas = "solar_atlas.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+solar_atlas = ["assets/*.csv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100

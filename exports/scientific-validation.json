@@ -1,0 +1,19 @@
+{
+  "body": "Mercury",
+  "test": "half-day near perihelion, independent Horizons query",
+  "jd_tdb": 2461971.000800722,
+  "error_au": 1.338965291137992e-07,
+  "error_km": 20.030635649544916,
+  "sources": [
+    {
+      "url": "https://ssd.jpl.nasa.gov/api/horizons.api?format=json&CENTER=%27500%4010%27&REF_PLANE=%27ECLIPTIC%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&OBJ_DATA=%27NO%27&TIME_TYPE=%27TDB%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%272%27&VEC_CORR=%27NONE%27&COMMAND=%27199%27&START_TIME=%27JD2461971.000800722%27&STOP_TIME=%27JD2461972.000800722%27&STEP_SIZE=%271+d%27",
+      "retrieved_utc": "2026-10-01T11:24:44.533484+00:00",
+      "signature": {
+        "version": "1.2",
+        "source": "NASA/JPL Horizons API"
+      },
+      "raw_file": "raw/4cf6157d5f7ae6433aed1add0e3c204d3fa3a681c3e0f77950591be3171d5e97.json.gz",
+      "sha256": "6e3c6d2ca2c2e5d17cab4d4554d258e239406e102488802768cce3158dcb0d9f"
+    }
+  ]
+}

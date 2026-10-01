@@ -1,0 +1,46 @@
+{
+  "objects": 1571226,
+  "trails": 650,
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "gpu": "Apple M4",
+  "logical_canvas_size": [
+    1280,
+    800
+  ],
+  "physical_canvas_size": [
+    1280,
+    800
+  ],
+  "frames": 40,
+  "method": "synchronous render + framebuffer readback",
+  "levels": [
+    {
+      "objects": 120000,
+      "frames": 40,
+      "median_ms": 4.273500002454966,
+      "p95_ms": 4.839935401105322
+    },
+    {
+      "objects": 300000,
+      "frames": 40,
+      "median_ms": 4.480458039324731,
+      "p95_ms": 4.691918758908287
+    },
+    {
+      "objects": 750000,
+      "frames": 40,
+      "median_ms": 6.487354025011882,
+      "p95_ms": 6.728716974612325
+    },
+    {
+      "objects": 1571226,
+      "frames": 40,
+      "median_ms": 9.852104500168934,
+      "p95_ms": 11.118745215935633
+    }
+  ],
+  "adaptive_budget_ms": 11.666666666666666,
+  "median_ms": 9.852104500168934,
+  "p95_ms": 11.118745215935633,
+  "median_equivalent_fps": 101.50115642631003
+}
