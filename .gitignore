@@ -28,6 +28,12 @@ coverage.xml
 !/exports/atlas-window.png
 !/exports/benchmark.json
 !/exports/scientific-validation.json
+!/exports/black-hole-window.png
+!/exports/black-hole-scene.png
+!/exports/black-hole-validation.json
+!/exports/galaxy-window.png
+!/exports/galaxy-scene.png
+!/exports/galaxy-validation.json
 
 # Configuración local y secretos
 .env

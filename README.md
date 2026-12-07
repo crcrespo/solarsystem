@@ -30,6 +30,11 @@ su propia comprobación de gráficos y rendimiento.
 
 ## Explorar
 
+La barra superior conecta **Vía Láctea**, **Sistema solar** y **Sagittarius A*** en la
+misma ventana. El botón **Agujero negro** del atlas entra en la vista relativista;
+**Volver** regresa a la vista anterior sin perder su estado. El laboratorio también
+se abre por separado con `solar-atlas black-hole`, sin cargar datos del sistema solar.
+
 - **Botón izquierdo + arrastrar:** cambiar hacia dónde mira la cámara, manteniendo
   su posición. En el mapa se desplaza el punto de foco, sin orbitar alrededor de él.
   Rueda o gesto equivalente: acercar y alejar.
@@ -197,7 +202,7 @@ solar-atlas --smoke --screenshot exports/atlas-window.png
 solar-atlas benchmark
 ```
 
-Validación local: 50 pruebas de mecánica, descarga completa, conversión SQLite, caché gráfica, detalle automático,
+Validación local: 74 pruebas de mecánica, relatividad, órbitas de partículas, descarga completa, conversión SQLite, caché gráfica, detalle automático,
 datos, selección y navegación, además de una comprobación con OpenGL
 real de escalas, extremos de fecha, filtros, búsqueda, selección, picking y concordancia
 del shader con proyecciones CPU, incluyendo órbitas casi parabólicas.
@@ -223,6 +228,142 @@ parámetros está en `exports/scientific-validation.json`. Los elementos de los 
 planetas reconstruyeron sus vectores de referencia con diferencias inferiores a
 `2 × 10⁻¹⁴ AU` en CPU.
 
+## Vía Láctea: las tres escalas en una ventana
+
+![Mapa galáctico navegable](exports/galaxy-window.png)
+
+La barra superior conecta **Vía Láctea → Sistema solar → Sagittarius A*** en una sola
+ventana. El Sol ocupa su posición en el mapa galáctico y el agujero negro se ancla en el
+centro. Usa los botones de destino o **doble clic en sus marcadores** para viajar y
+entrar en la vista detallada. Acercar con la rueda a uno de los destinos también activa
+la transición. La fecha, selección, filtros y cámara del sistema solar se conservan;
+la vista del agujero negro se reutiliza. Las vistas ocultas dejan de solicitar dibujo
+y se detienen sus temporizadores de vuelo o animación. Sus buffers permanecen en
+memoria para regresar rápido.
+
+El mapa usa **kilopársecs (kpc)**; el detalle solar usa UA y el agujero negro, `r_g`.
+Los destinos cambian el origen y las unidades después de un acercamiento animado.
+No se intenta representar todas esas distancias con un único buffer float32: se
+perderían las posiciones planetarias. El viaje es una transición visual entre escalas,
+no una trayectoria física ni un zoom continuo que dibuje simultáneamente todos los
+planetas y la galaxia con la misma cámara. El agujero negro conserva su cámara propia.
+
+El modelo utiliza **4,30 millones de masas solares** y una separación Sol–centro de
+**≈27.000 años luz**, según [ESO/GRAVITY (2021)](https://www.eso.org/public/news/eso2119/).
+El marco Galactocentric de Astropy adopta esa distancia, una altura solar de 20,8 pc y
+el Sol sobre el eje X negativo. Estos son parámetros de referencia; no un ajuste
+conjunto actualizado de la galaxia.
+
+Los brazos, barra y bulbo son una **reconstrucción ilustrativa estática**, con hasta
+**420.000 partículas**. El esquema de brazos estelares principales y menores toma como
+referencia [NASA/Spitzer](https://science.nasa.gov/resource/the-milky-way-galaxy/);
+la geometría concreta y cada partícula son sintéticas. No es un catálogo completo
+de estrellas ni una simulación gravitatoria de la galaxia. El detalle automático
+empieza con 240.000 partículas y conserva el presupuesto de dibujo con un 30 % de
+margen. Los atributos se generan una vez, se envían en un lote a la GPU y se reutilizan.
+Los tamaños de los marcadores y sus colores son aproximaciones visuales.
+
+**Cerca del Sol** revela una muestra real de **12.000 estrellas de ESA/Gaia DR3**.
+La consulta selecciona las más brillantes con `G<10`, paralaje `>2 mas` y señal/ruido
+de paralaje `>20`: se sitúan a menos de 500 pc, pero la muestra no es completa.
+Las distancias usan la inversa de la paralaje, sin corrección del cero; las posiciones
+son estáticas en la época `ref_epoch` del catálogo, sin propagación de movimientos
+propios. Cada estrella se puede seleccionar para ver su identificador, magnitud y
+distancia aproximada. El color usa BP–RP de forma ilustrativa, sin reconstrucción
+espectral. Crédito: **ESA/Gaia/DPAC**.
+
+La consulta oficial se ejecuta en un hilo aparte la primera vez que se abre el mapa.
+La muestra se conserva en `data/galaxy/gaia.sqlite`, con valores científicos de 64 bits
+y procedencia: consulta ADQL, fecha, marco y SHA-256. La respuesta original se guarda
+comprimida. Ambos archivos ocupan aproximadamente **2,00 MB** y se reutilizan sin red.
+Si el servicio no responde y no existe caché, el mapa muestra explícitamente que Gaia
+no está disponible, sin inventar estrellas observadas.
+
+```sh
+solar-atlas galaxy
+solar-atlas galaxy --smoke --screenshot exports/galaxy-window.png
+```
+
+La comprobación nativa verifica selección de Gaia y destinos, WASD, giro con posición
+fija, arrastre central vertical sin zoom, doble clic, entrada con rueda, regreso entre
+las tres escalas y parada de las animaciones ocultas. En **Apple M4**, el mapa con
+420.000 partículas a 1160 × 645 tuvo una mediana de **≈4 ms** en 30 imágenes después
+del calentamiento, incluyendo sincronización de GPU y lectura de imagen. Es una
+medición de esa vista, no una garantía de FPS; informe en `exports/galaxy-validation.json`.
+
+## Laboratorio de agujero negro
+
+![Escena relativista de partículas](exports/black-hole-scene.png)
+
+La pantalla integra geodésicas nulas de **Schwarzschild**: un agujero negro sin rotación.
+En la vista integrada representa Sagittarius A* con la masa de referencia anterior.
+Su disco brillante es una visualización idealizada: no reproduce el flujo observado
+de Sagittarius A*. El comando independiente conserva la masa inicial de 100 millones
+de soles y los controles del laboratorio.
+En unidades `r_g = GM/c²`, resuelve `u″ + u = 3u²`, con `u = 1/r`, mediante RK4 en
+float64. Prepara una tabla de trayectorias concentrada alrededor del borde de la sombra;
+la GPU la interpola para encontrar el disco y el fondo en cada píxel. Cambiar la distancia
+recalcula la tabla en un hilo aparte; orbitar, inclinar la vista o cambiar la emisión la reutiliza.
+Cada tabla ocupa unos 34 MB en RAM; sólo se conservan las dos más recientes, sin archivos
+de datos adicionales ni nuevas dependencias.
+
+- Izquierdo + arrastrar: orbitar alrededor del agujero negro. Rueda: cambiar distancia.
+- **Partículas individuales entre 6 y 26 r_g**, en órbitas circulares keplerianas.
+  La vista inicial tiene **1.002.983 trazadores**; el control de densidad modifica la cantidad,
+  hasta 1.179.648. Son puntos muy finos con variaciones de brillo que forman corrientes.
+  Se distribuyen en tres planos ligeramente inclinados, con espacio vacío entre ellos.
+  No hay una superficie continua debajo: las emisiones de las partículas se suman.
+- Lente gravitacional e imágenes de ambos lados del disco; horizonte a **2 r_g**, esfera
+  de fotones a **3 r_g** y parámetro de impacto crítico **√27 r_g**.
+- Corrimiento gravitacional y Doppler: `g = √(1−3/r) / [√(1−2/R)·(1−Ωλ)]`, con
+  `Ω = r^(−3/2)` y `λ = L_z/E`. El brillo bolométrico se transforma como `g⁴`.
+- Masa, temperatura máxima, exposición y velocidad del tiempo ajustables. La masa cambia
+  las distancias físicas y el tiempo; con distancias en r_g, la geometría visual es idéntica.
+- **Vista cinematográfica**: encuadre cercano y desplazado, con la sombra en el lateral,
+  cámara a 45 r_g y campo de visión de 20°. **Plano general** centra la escena a 80 r_g.
+- **Color cinematográfico** aplica una paleta dorada. **Resplandor** añade bloom en HDR,
+  calculado por separado a menor resolución. Se pueden desactivar para ver el color
+  térmico aproximado y la imagen sin el efecto de lente; no cambian las geodésicas.
+- La animación de las partículas incluye el retraso de propagación de la luz. El selector
+  indica la aceleración temporal; **×1** es tiempo propio del observador sin aceleración.
+- Desactivar la lente permite comparar con rayos rectos; desactivar Doppler elimina la
+  asimetría debida al movimiento del gas. Son controles educativos.
+- Guardar imagen exporta PNG y un JSON con parámetros físicos y opciones de visualización.
+
+La emisión usa un **perfil térmico newtoniano idealizado con borde de torque nulo**;
+no es un modelo Novikov–Thorne ni una simulación magnetohidrodinámica. Cada trazador
+tiene posición orbital, fase, tamaño luminoso y brillo propios. La GPU consulta un pequeño
+índice espacial para encontrar los trazadores próximos a cada cruce del rayo; sólo ocupa
+18,9 MB en RAM. El coste de buscar partículas es acotado por píxel y no recorre el millón
+de trazadores en cada imagen. Es una nube emisiva idealizada, sin simular colisiones
+ni absorción del gas; la emisión se desvanece hacia el borde exterior.
+Las posiciones iniciales y las estrellas son sintéticas, y el color aproxima Planck con
+tres longitudes de onda.
+La cámara representa un observador estático en cada posición: sus movimientos no
+simulan la dinámica ni la aberración de una nave. Se truncan los rayos después de dos
+vueltas y cuatro cruces por plano; las imágenes de orden superior se omiten.
+
+Está inspirado visualmente en *Interstellar*, cuyo Gargantua usa **Kerr**, con rotación.
+Esta versión no incluye spin ni arrastre del espacio-tiempo. Las fuentes y el alcance
+también están disponibles en el botón **Física y fuentes**:
+[Bruneton (2020)](https://arxiv.org/abs/2010.08735),
+[James, von Tunzelmann, Franklin y Thorne (2015)](https://arxiv.org/abs/1502.03808),
+[NASA: disco y lente gravitacional](https://www.nasa.gov/universe/nasa-visualization-shows-a-black-holes-warped-world/).
+
+```sh
+solar-atlas black-hole --smoke --screenshot exports/black-hole-window.png
+```
+
+La comprobación nativa mide la sombra frente a su tamaño analítico y verifica lente,
+Doppler, arrastre, rueda, cambio de distancia, animación, densidad y pausa. Verifica que
+una nube sin partículas coincide exactamente con el fondo: no queda un disco oculto.
+En Apple M4, a 1126 × 739, la sombra en plano general y sin bloom midió **65,0 píxeles**,
+frente a **65,24** esperados. En 30 imágenes de la vista cinematográfica con un millón
+de partículas y bloom, renderizado más lectura síncrona tuvo mediana de unos **3 ms**.
+Es una medición de esta vista, no una garantía de FPS. Informe en
+`exports/black-hole-validation.json`. Las pruebas comprueban también el invariante
+de las geodésicas, la captura crítica y la deflexión de Einstein en campo débil.
+
 ## Organización
 
 ```text
@@ -231,6 +372,13 @@ src/solar_atlas/
   mechanics.py      Coordenadas físicas y cálculo de referencia
   render_data.py    Caché binaria de datos gráficos de todo el catálogo
   detail.py         Ajuste automático según el tiempo de dibujo
+  black_hole_physics.py Geodésicas y escalas físicas de Schwarzschild
+  black_hole.py      Vista integrada o independiente y renderizado relativista
+  black_hole_particles.py Trazadores discretos y su índice espacial
+  black_hole_validation.py Comprobación nativa del laboratorio
+  galaxy_data.py     Modelo ilustrativo, muestra Gaia y almacenamiento SQLite
+  galaxy.py          Mapa galáctico y transiciones entre escalas
+  galaxy_validation.py Pruebas nativas de navegación y viajes
   renderer.py       Shaders y escena 3D
   navigation.py     Cámara en primera persona y movimiento
   ui.py             Interfaz PySide6

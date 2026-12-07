@@ -92,6 +92,10 @@ class AtlasWindow(QtWidgets.QMainWindow):
         super().__init__()
         self.directory, self.profile = Path(directory), profile
         self.atlas = None
+        self.black_hole_window = None
+        self.galaxy_page = None
+        self.active_scene = "solar"
+        self.black_hole_return = "solar"
         self.snapshot = None
         self.selected_item = None
         self.playing = False
@@ -103,7 +107,30 @@ class AtlasWindow(QtWidgets.QMainWindow):
         self.setMinimumSize(1100, 760)
         self.setStyleSheet(STYLE)
         root = QtWidgets.QWidget()
-        self.setCentralWidget(root)
+        shell = QtWidgets.QWidget()
+        self.setCentralWidget(shell)
+        shell_layout = QtWidgets.QVBoxLayout(shell)
+        shell_layout.setContentsMargins(0, 0, 0, 0)
+        shell_layout.setSpacing(0)
+        universe_bar = QtWidgets.QHBoxLayout()
+        universe_bar.setContentsMargins(30, 12, 30, 0)
+        universe_bar.addWidget(label("EXPLORAR EL UNIVERSO", "eyebrow"))
+        universe_bar.addStretch()
+        self.scene_buttons = {}
+        for title, name, callback in [("Vía Láctea", "galaxy", self.open_galaxy),
+                                      ("Sistema solar", "solar", self.open_solar),
+                                      ("Sagittarius A*", "black-hole", self.open_black_hole)]:
+            button = QtWidgets.QPushButton(title)
+            button.setCheckable(True)
+            button.setChecked(name == "solar")
+            button.clicked.connect(callback)
+            universe_bar.addWidget(button)
+            self.scene_buttons[name] = button
+        shell_layout.addLayout(universe_bar)
+        self.scene_stack = QtWidgets.QStackedWidget()
+        self.solar_page = root
+        self.scene_stack.addWidget(root)
+        shell_layout.addWidget(self.scene_stack, 1)
         outer = QtWidgets.QVBoxLayout(root)
         outer.setContentsMargins(30, 24, 30, 16)
         outer.setSpacing(16)
@@ -114,6 +141,9 @@ class AtlasWindow(QtWidgets.QMainWindow):
         titles.addWidget(label("Un mapa vivo de nuestros vecinos cósmicos.", "muted"))
         header.addLayout(titles)
         header.addStretch()
+        black_hole = QtWidgets.QPushButton("Agujero negro")
+        black_hole.clicked.connect(self.open_black_hole)
+        header.addWidget(black_hole)
         badges = QtWidgets.QVBoxLayout()
         badges.addWidget(label("NASA / JPL  ·  DATOS OFICIALES", "eyebrow"))
         self.dataset_label = label("Preparando el catálogo…", "muted")
@@ -284,6 +314,52 @@ class AtlasWindow(QtWidgets.QMainWindow):
         QtWidgets.QApplication.instance().installEventFilter(self)
         QtCore.QTimer.singleShot(0, lambda: self.start_loading(refresh))
 
+    def switch_scene(self, name, page):
+        if name != "solar":
+            if self.playing:
+                self.toggle_play()
+            if self.atlas:
+                self.atlas.fly_camera.stop()
+        self.active_scene = name
+        self.scene_stack.setCurrentWidget(page)
+        for key, button in self.scene_buttons.items():
+            button.setChecked(key == name)
+        self.shortcut.setEnabled(name == "solar" and not (self.atlas and self.atlas.flying))
+        canvas = (self.atlas.canvas if name == "solar" and self.atlas else
+                  self.galaxy_page.scene.canvas if name == "galaxy" else
+                  self.black_hole_window.canvas if name == "black-hole" else None)
+        if canvas is not None:
+            canvas.native.setFocus()
+            canvas.update()
+
+    def open_galaxy(self):
+        if self.galaxy_page is None:
+            from .galaxy import GalaxyPage
+            self.galaxy_page = GalaxyPage(self.directory, self.open_solar,
+                                          self.open_black_hole, self)
+            self.scene_stack.addWidget(self.galaxy_page)
+        self.switch_scene("galaxy", self.galaxy_page)
+
+    def open_solar(self):
+        self.switch_scene("solar", self.solar_page)
+
+    def return_from_black_hole(self):
+        if self.black_hole_return == "galaxy":
+            self.open_galaxy()
+        else:
+            self.open_solar()
+
+    def open_black_hole(self):
+        from .black_hole import BlackHoleWindow
+        if self.active_scene != "black-hole":
+            self.black_hole_return = self.active_scene
+        if self.black_hole_window is None:
+            self.black_hole_window = BlackHoleWindow(self, embedded=True,
+                                                     on_back=self.return_from_black_hole)
+            self.black_hole_window.mass.setCurrentIndex(1)
+            self.scene_stack.addWidget(self.black_hole_window)
+        self.switch_scene("black-hole", self.black_hole_window)
+
     def start_loading(self, refresh=False):
         if self.loader is not None and self.loader.isRunning():
             return
@@ -348,6 +424,8 @@ class AtlasWindow(QtWidgets.QMainWindow):
         self.set_day(0)
         self.preset("atlas")
         self.select_item("asteroid", 0)
+        if self.active_scene != "solar":
+            self.atlas.fly_camera.stop()
 
     @staticmethod
     def utc_date(jd):
@@ -378,15 +456,16 @@ class AtlasWindow(QtWidgets.QMainWindow):
         now = time.perf_counter()
         elapsed = min(now-self.last_tick, .1)
         self.last_tick = now
-        if self.atlas is not None and self.playing:
+        if self.atlas is not None and self.playing and self.active_scene == "solar":
             next_day = self.days + elapsed*self.speed.currentData()
             low, high = self.snapshot.time_bounds
             if not low <= self.snapshot.reference_jd+next_day <= high:
                 self.toggle_play()
             self.set_day(next_day)
-        if self.atlas is not None and self.isVisible() and not self.isMinimized():
+        if (self.atlas is not None and self.active_scene == "solar" and
+                self.isVisible() and not self.isMinimized()):
             self.atlas.update_detail(now)
-        if self.atlas is not None and now-self.last_hud > .3:
+        if self.atlas is not None and self.active_scene == "solar" and now-self.last_hud > .3:
             self.update_hud()
             self.last_hud = now
 
@@ -436,14 +515,17 @@ class AtlasWindow(QtWidgets.QMainWindow):
             self.atlas.canvas.native.setFocus()
 
     def eventFilter(self, watched, event):
-        if self.atlas and self.atlas.flying:
-            camera = self.atlas.fly_camera
+        flight_scene = (self.atlas if self.active_scene == "solar" else
+                        self.galaxy_page.scene if self.active_scene == "galaxy" and
+                        self.galaxy_page else None)
+        if flight_scene and flight_scene.flying:
+            camera = flight_scene.fly_camera
             event_type = event.type()
             if event_type == QtCore.QEvent.Type.ApplicationDeactivate or (
                     event_type == QtCore.QEvent.Type.WindowDeactivate and watched is self):
                 camera.stop()
-            if watched is self.atlas.canvas.native and event_type == QtCore.QEvent.Type.MouseButtonPress:
-                self.atlas.canvas.native.setFocus()
+            if watched is flight_scene.canvas.native and event_type == QtCore.QEvent.Type.MouseButtonPress:
+                flight_scene.canvas.native.setFocus()
             if isinstance(watched, QtWidgets.QWidget) and watched.window() is self and event_type in {
                     QtCore.QEvent.Type.FocusOut, QtCore.QEvent.Type.FocusIn}:
                 camera.stop()
@@ -560,6 +642,11 @@ class AtlasWindow(QtWidgets.QMainWindow):
         self.update_object_info()
 
     def clear_selection(self):
+        if self.active_scene == "galaxy" and self.galaxy_page:
+            self.galaxy_page.select(None)
+            return
+        if self.active_scene != "solar":
+            return
         self.selected_item = None
         if self.atlas:
             self.atlas.select(None)
@@ -687,6 +774,18 @@ class AtlasWindow(QtWidgets.QMainWindow):
             Path(filename).with_suffix(".json").write_text(json.dumps(metadata, indent=2))
 
     def closeEvent(self, event):
+        if self.galaxy_page:
+            worker = self.galaxy_page.worker
+            if worker.isRunning():
+                worker.finished.connect(self.close)
+                event.ignore()
+                return
+        if self.black_hole_window:
+            worker = self.black_hole_window.worker
+            if worker is not None and worker.isRunning():
+                worker.finished.connect(self.close)
+                event.ignore()
+                return
         if self.loader is not None and self.loader.isRunning():
             # Never destroy a live QThread. Download can finish safely before the window closes.
             self.loading.setText("La descarga sigue activa. La ventana se cerrará al terminar.")
@@ -695,6 +794,14 @@ class AtlasWindow(QtWidgets.QMainWindow):
             return
         self.timer.stop()
         QtWidgets.QApplication.instance().removeEventFilter(self)
+        if self.galaxy_page:
+            self.galaxy_page.timer.stop()
+            self.galaxy_page.scene.fly_camera.stop()
+            self.galaxy_page.scene.canvas.close()
+        if self.black_hole_window:
+            self.black_hole_window.canvas.timer.stop()
+            self.black_hole_window.hud.stop()
+            self.black_hole_window.canvas.close()
         if self.atlas:
             self.atlas.fly_camera.stop()
             self.atlas.canvas.close()

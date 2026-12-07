@@ -1,0 +1,63 @@
+{
+  "model": "Schwarzschild",
+  "spin": 0,
+  "mass_solar": 100000000.0,
+  "observer": "static local tetrad; positions changed interactively",
+  "radius_rg": 45.0,
+  "azimuth_degrees": -90.0,
+  "elevation_degrees": 5.0,
+  "disc_inner_rg": 6.0,
+  "disc_outer_rg": 26.0,
+  "critical_impact_rg": 5.196152422706632,
+  "emission": "optically thin discrete orbital tracers; no continuous surface",
+  "particle_count": 1002983,
+  "particle_density": 0.85,
+  "particle_grid": {
+    "rings": 384,
+    "sectors": 1024,
+    "planes": 3
+  },
+  "fov_degrees": 20.0,
+  "framing_offset": [
+    0.85,
+    0.32
+  ],
+  "camera_roll_degrees": -8.0,
+  "lens_bloom": true,
+  "temperature_peak_kelvin": 5000,
+  "exposure": 2.0,
+  "time_multiplier": 1000.0,
+  "time_coordinate_rg": 0.0,
+  "controls": {
+    "disc": 1.0,
+    "doppler": 1.0,
+    "lensing": 1.0,
+    "cinematic": 1.0
+  },
+  "limitations": "Synthetic discrete circular tracers, idealized Newtonian thermal emissivity and stars, approximate RGB, two-turn ray cutoff; no Kerr or hydrodynamics.",
+  "native_smoke_passed": true,
+  "empty_cloud_matches_background": true,
+  "particle_density_and_motion_verified": true,
+  "film_color_and_hdr_bloom_verified": true,
+  "shadow_radius_expected_px": 65.24358358058656,
+  "shadow_radius_measured_px": 65.0,
+  "shadow_test_radius_rg": 80.0,
+  "shadow_test_fov_degrees": 40.0,
+  "shadow_test_bloom": false,
+  "particle_texture_bytes": 18874368,
+  "table_bytes": 33603584,
+  "logical_canvas_size": [
+    1126,
+    739
+  ],
+  "physical_canvas_size": [
+    1126,
+    739
+  ],
+  "benchmark": {
+    "frames": 30,
+    "method": "render and synchronous framebuffer readback",
+    "median_ms": 2.591854485217482,
+    "p95_ms": 3.0734599160496145
+  }
+}

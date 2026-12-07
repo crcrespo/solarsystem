@@ -133,6 +133,8 @@ def smoke_scene(window):
     if atlas.prepared:
         smoke_full_detail(window)
     smoke_navigation(window)
+    from .black_hole_validation import smoke_lab_switch
+    smoke_lab_switch(window)
     print("SMOKE OK: escalas, fechas, capas, búsqueda, selección, shader GPU/CPU y vuelo", flush=True)
 
 

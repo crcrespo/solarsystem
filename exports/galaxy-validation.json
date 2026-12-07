@@ -1,0 +1,58 @@
+{
+  "scene": "Milky Way",
+  "coordinate_units": "kpc",
+  "illustrative_particles": 420000,
+  "visible_illustrative_particles": 420000,
+  "sun_position_kpc": [
+    -8.278211501002835,
+    0.0,
+    0.0208
+  ],
+  "sun_distance_kpc": 8.278237632209866,
+  "sagittarius_mass_solar": 4300000.0,
+  "mass_distance_source": "https://www.eso.org/public/news/eso2119/",
+  "structure_reference": "https://science.nasa.gov/resource/the-milky-way-galaxy/",
+  "gaia": {
+    "release": "Gaia DR3",
+    "source": "https://gea.esac.esa.int/archive/",
+    "tap": "https://gea.esac.esa.int/tap-server/tap/sync",
+    "query": "SELECT TOP 12000 source_id,ra,dec,parallax,parallax_error,phot_g_mean_mag,bp_rp,ref_epoch FROM gaiadr3.gaia_source WHERE parallax > 2 AND parallax_over_error > 20 AND phot_g_mean_mag < 10 ORDER BY phot_g_mean_mag ASC,source_id ASC",
+    "count": 12000,
+    "downloaded_utc": "2026-10-02T10:43:09.742467+00:00",
+    "response_sha256": "942f28d8b0dd785e98dcc6921db27c82810afdbfe97a1aac0878e4f899215f56",
+    "frame": "Astropy Galactocentric; kpc; Sun on negative X",
+    "galcen_distance_kpc": 8.278237632209866,
+    "z_sun_kpc": 0.0208,
+    "distance_method": "1000/parallax_mas pc; S/N > 20; no zero-point correction",
+    "epoch": "Gaia ref_epoch, static positions; no proper-motion propagation",
+    "selection": "up to 12000 brightest G<10 stars within 500 pc; not complete",
+    "credit": "ESA/Gaia/DPAC",
+    "terms": "https://www.cosmos.esa.int/web/gaia/acknowledge"
+  },
+  "camera_center_kpc": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "limitations": "Illustrative static arms/bar/bulge, not measured stars or N-body; Gaia sample is incomplete and static, inverse-parallax distances uncorrected; local AU and r_g scenes use separate origins and explicit scale transitions.",
+  "native_smoke_passed": true,
+  "three_scales_one_window": true,
+  "solar_state_preserved": true,
+  "hidden_animations_stopped": true,
+  "middle_vertical_pan_not_zoom": true,
+  "fixed_eye_left_drag": true,
+  "native_flight_verified": true,
+  "double_click_trip_verified": true,
+  "wheel_scale_transition_verified": true,
+  "observed_gaia_selection_verified": true,
+  "canvas_physical_pixels": [
+    1160,
+    645
+  ],
+  "benchmark": {
+    "frames": 30,
+    "median_ms": 3.8175834924913943,
+    "p95_ms": 4.148981408798135,
+    "includes": "render, GPU synchronization and framebuffer readback"
+  }
+}
